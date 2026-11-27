@@ -111,7 +111,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: CameraUiConfigEntry) -> 
         await clips.wipe()
 
         entry.runtime_data = CameraUiRuntimeData(coordinator, sensor_manager, rpc, clips)
-        entry.async_on_unload(entry.add_update_listener(_async_options_updated))
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         # a sensor that changed its device while HA was stopped leaves the old one empty
         async_remove_empty_sensor_devices(hass, entry.entry_id)
@@ -155,10 +154,6 @@ def _async_check_server_version(hass: HomeAssistant, entry: CameraUiConfigEntry,
         )
     else:
         ir.async_delete_issue(hass, DOMAIN, issue_id)
-
-
-async def _async_options_updated(hass: HomeAssistant, entry: CameraUiConfigEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: CameraUiConfigEntry) -> bool:
