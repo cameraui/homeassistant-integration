@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import CameraUiConfigEntry
-from .entity import CameraUiSensorEntity, async_setup_sensor_platform
+from .entity import CameraUiSensorEntity, add_legacy_temperature_properties, async_setup_sensor_platform
 
 PARALLEL_UPDATES = 1
 
@@ -24,7 +24,6 @@ async def async_setup_entry(
 
 
 class CameraUiWaterHeater(CameraUiSensorEntity, WaterHeaterEntity):
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _block = "climate"
 
     @property
@@ -54,11 +53,15 @@ class CameraUiWaterHeater(CameraUiSensorEntity, WaterHeaterEntity):
         return self._read("mode")
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_temperature_unit(self) -> str:
+        return UnitOfTemperature.CELSIUS
+
+    @property
+    def native_current_temperature(self) -> float | None:
         return self._read("current")
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         return self._read("target")
 
     @property
@@ -87,3 +90,6 @@ class CameraUiWaterHeater(CameraUiSensorEntity, WaterHeaterEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.async_set_operation_mode(STATE_OFF)
+
+
+add_legacy_temperature_properties(CameraUiWaterHeater, WaterHeaterEntity)

@@ -35,6 +35,13 @@ if TYPE_CHECKING:
     from . import CameraUiConfigEntry
 
 DEVICE_FIELDS = ("name", "manufacturer", "model", "sw_version", "serial_number")
+TEMPERATURE_PROPERTIES = (
+    "temperature_unit",
+    "current_temperature",
+    "target_temperature",
+    "target_temperature_low",
+    "target_temperature_high",
+)
 
 
 def suggested_area(room: str | None) -> str | None:
@@ -304,6 +311,15 @@ def choice_value(choices: list[dict[str, Any]], label: str, kind: str) -> Any:
         available = ", ".join(choice["label"] for choice in choices)
         raise ServiceValidationError(f"Unknown {kind} {label}, available: {available}")
     return value
+
+
+def add_legacy_temperature_properties(cls: type[Entity], base: type[Entity]) -> None:
+    # Home Assistant before 2026.11 reads the temperatures without the native_ prefix
+    if hasattr(base, "native_current_temperature"):
+        return
+    for name in TEMPERATURE_PROPERTIES:
+        if (prop := vars(cls).get(f"native_{name}")) is not None:
+            setattr(cls, name, prop)
 
 
 def async_setup_sensor_platform(

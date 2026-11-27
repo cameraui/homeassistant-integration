@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import CameraUiConfigEntry
-from .entity import CameraUiSensorEntity, async_setup_sensor_platform
+from .entity import CameraUiSensorEntity, add_legacy_temperature_properties, async_setup_sensor_platform
 
 PARALLEL_UPDATES = 1
 
@@ -31,7 +31,6 @@ async def async_setup_entry(
 
 
 class CameraUiClimate(CameraUiSensorEntity, ClimateEntity):
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _block = "climate"
 
     @property
@@ -63,19 +62,23 @@ class CameraUiClimate(CameraUiSensorEntity, ClimateEntity):
         return HVACAction(action) if action else None
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_temperature_unit(self) -> str:
+        return UnitOfTemperature.CELSIUS
+
+    @property
+    def native_current_temperature(self) -> float | None:
         return self._read("current")
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         return self._read("target")
 
     @property
-    def target_temperature_low(self) -> float | None:
+    def native_target_temperature_low(self) -> float | None:
         return self._read("targetLow")
 
     @property
-    def target_temperature_high(self) -> float | None:
+    def native_target_temperature_high(self) -> float | None:
         return self._read("targetHigh")
 
     @property
@@ -120,3 +123,6 @@ class CameraUiClimate(CameraUiSensorEntity, ClimateEntity):
 
     async def async_set_humidity(self, humidity: int) -> None:
         await self.async_command(self._parts["targetHumidity"], humidity)
+
+
+add_legacy_temperature_properties(CameraUiClimate, ClimateEntity)
