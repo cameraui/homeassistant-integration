@@ -113,6 +113,23 @@ async def test_a_sensor_without_a_device_is_its_own_device(hass: HomeAssistant) 
     assert s.friendly_name("s-door") == "Front door"
 
 
+async def test_a_sensor_is_unavailable_while_its_device_or_camera_is_offline(hass: HomeAssistant) -> None:
+    s = await setup(hass, sensor("s-door", "Front door", sourceState="unavailable"))
+    entity_id = er.async_get(hass).async_get_entity_id("binary_sensor", DOMAIN, "s-door")
+    assert entity_id
+
+    def state() -> str:
+        current = hass.states.get(entity_id)
+        assert current
+        return current.state
+
+    assert state() == "unavailable"
+    await s.push({"type": "meta", "sensorId": "s-door", "sourceState": None})
+    assert state() == "off"
+    await s.push({"type": "meta", "sensorId": "s-door", "sourceState": "unavailable"})
+    assert state() == "unavailable"
+
+
 async def test_a_sensor_suggests_its_room_as_area_but_not_default(hass: HomeAssistant) -> None:
     s = await setup(
         hass, sensor("s-door", "Front door", room="Hallway"), sensor("s-window", "Window", room="Default")

@@ -162,6 +162,7 @@ class CameraUiSensorManager:
                 "primary",
                 "device",
                 "connected",
+                "sourceState",
                 "capabilities",
                 "propertySpecs",
                 "semantics",
