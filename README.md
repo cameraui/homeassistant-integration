@@ -21,7 +21,7 @@ An update entity per server shows available camera.ui updates and installs them,
 
 ### Sidebar panel
 
-The full camera.ui interface opens inside Home Assistant as a sidebar entry, for admins. It follows the Home Assistant theme and language and needs no extra login. Works remotely through Nabu Casa too; only WebRTC falls back to MSE when the camera.ui server is not reachable directly.
+The full camera.ui interface opens inside Home Assistant as a sidebar entry, for admins, and for all users once the options open it to them with a viewer token. It follows the Home Assistant theme and language and needs no extra login. Works remotely through Nabu Casa too; only WebRTC falls back to MSE when the camera.ui server is not reachable directly.
 
 ### Dashboard cards
 
@@ -63,7 +63,7 @@ entities:               # optional, default: all camera.ui cameras
 
 The recent-events strip from the camera.ui home view. A click opens the camera.ui dialog at that event, with the timeline.
 
-Card access is limited to Home Assistant administrators by default. Open Settings → Devices & services → camera.ui → Configure to allow all Home Assistant users. Administrators use the integration's API token. For everyone else you can store a viewer token there (create a user with the viewer role in camera.ui and an API token for it); without one, other users fall back to the integration token and its rights.
+Cards and panel are limited to Home Assistant administrators by default. Open Settings → Devices & services → camera.ui → Configure to allow all Home Assistant users. Administrators use the integration's API token. For everyone else you can store a viewer token there (create an account with the user role in camera.ui and an API token for it); without one, the cards fall back to the integration token and its rights, and the panel stays with administrators.
 
 Several camera.ui servers can live on one dashboard, each card follows the server of its entity.
 
