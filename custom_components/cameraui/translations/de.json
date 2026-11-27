@@ -80,6 +80,11 @@
           "poor": "Sehr schlecht"
         }
       }
+    },
+    "switch": {
+      "privacy": {
+        "name": "Privatsphäre-Modus"
+      }
     }
   },
   "device_automation": {

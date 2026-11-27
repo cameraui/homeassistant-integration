@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.camera import Camera, CameraEntityFeature
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import CameraUiConfigEntry
@@ -31,12 +31,15 @@ def _pick_source(sources: list[dict[str, Any]]) -> dict[str, Any] | None:
 
 class CameraUiCamera(CameraUiEntity, Camera):
     _attr_name = None
-    _attr_supported_features = CameraEntityFeature.STREAM
 
     def __init__(self, coordinator: CameraUiCoordinator, camera_id: str) -> None:
         CameraUiEntity.__init__(self, coordinator, camera_id)
         Camera.__init__(self)
         self._attr_unique_id = camera_id
+
+    @property
+    def supported_features(self) -> CameraEntityFeature:
+        return CameraEntityFeature(0) if self._stream_blocked else CameraEntityFeature.STREAM
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -65,9 +68,18 @@ class CameraUiCamera(CameraUiEntity, Camera):
         except CameraUiApiError:
             return None
 
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        if self._stream_blocked and self.stream:
+            stream, self.stream = self.stream, None
+            # stop() leaves a preloaded stream reading the camera
+            stream.dynamic_stream_settings.preload_stream = False
+            self.hass.async_create_task(stream.stop())
+        super()._handle_coordinator_update()
+
     async def stream_source(self) -> str | None:
         name = self.camera_data.get("name")
-        if not name:
+        if not name or self._stream_blocked:
             return None
         try:
             sources = await self.coordinator.client.get_rtsp_sources(name)
@@ -75,3 +87,7 @@ class CameraUiCamera(CameraUiEntity, Camera):
             return None
         source = _pick_source(sources)
         return source.get("url") if source else None
+
+    @property
+    def _stream_blocked(self) -> bool:
+        return self.privacy_enabled or bool(self.camera_data.get("disabled"))

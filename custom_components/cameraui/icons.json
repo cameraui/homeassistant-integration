@@ -9,6 +9,9 @@
       "face": { "default": "mdi:face-recognition" },
       "license_plate": { "default": "mdi:card-text-outline" },
       "classification": { "default": "mdi:tag-outline" }
+    },
+    "switch": {
+      "privacy": { "default": "mdi:eye", "state": { "on": "mdi:eye-off" } }
     }
   }
 }

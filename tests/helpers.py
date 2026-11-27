@@ -61,6 +61,7 @@ def make_entry(port: int = 3443) -> MockConfigEntry:
 class FakeEventsClient:
     def __init__(self) -> None:
         self.base_url = "https://127.0.0.1:3443"
+        self.admin = False
         self.sensors: dict[str, dict[str, Any]] = {}
         self._detection: list[Callable[[dict[str, Any]], None]] = []
         self._connection: list[Callable[[bool], None]] = []
@@ -97,6 +98,9 @@ class FakeEventsClient:
     def sensor(self, message: dict[str, Any]) -> None:
         for callback in self._sensor:
             callback(message)
+
+    async def is_admin(self) -> bool:
+        return self.admin
 
     async def get_sensors(self) -> list[dict[str, Any]]:
         return list(self.sensors.values())

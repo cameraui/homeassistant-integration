@@ -80,6 +80,11 @@
           "poor": "Poor"
         }
       }
+    },
+    "switch": {
+      "privacy": {
+        "name": "Privacy mode"
+      }
     }
   },
   "device_automation": {

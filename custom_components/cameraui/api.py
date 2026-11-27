@@ -115,6 +115,12 @@ class CameraUiClient:
         data = await response.json()
         return data.get("sources", [])
 
+    async def set_privacy(self, camera_name: str, enabled: bool) -> dict[str, Any]:
+        response = await self._request(
+            "PATCH", f"/cameras/{quote(camera_name, safe='')}", json={"privacy": {"enabled": enabled}}
+        )
+        return await response.json()
+
     async def get_server_versions(self) -> dict[str, Any]:
         response = await self._request("GET", "/server/version")
         return await response.json()

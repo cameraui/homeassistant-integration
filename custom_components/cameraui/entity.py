@@ -69,6 +69,10 @@ class CameraUiEntity(CoordinatorEntity[CameraUiCoordinator]):
         return self.coordinator.data.get(self._camera_id, {})
 
     @property
+    def privacy_enabled(self) -> bool:
+        return bool(self.camera_data.get("privacy", {}).get("enabled"))
+
+    @property
     def available(self) -> bool:
         return super().available and self._connected and self._camera_id in self.coordinator.data
 
