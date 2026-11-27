@@ -121,14 +121,15 @@
     "step": {
       "init": {
         "title": "camera.ui-Optionen",
-        "description": "Wer die camera.ui-Dashboard-Karten nutzen darf. Administratoren nutzen das API-Token der Integration. Andere Benutzer nutzen das Viewer-Token unten, ohne Viewer-Token das Integrations-Token. Die Clip-Qualität gilt für Aufnahmen aus dem Medienbrowser.",
+        "description": "Wer die camera.ui-Dashboard-Karten und das Panel in der Seitenleiste nutzen darf. Administratoren nutzen das API-Token der Integration, alle anderen das Viewer-Token unten. Die Clip-Qualität gilt für Aufnahmen aus dem Medienbrowser.",
         "data": {
-          "card_access": "Kartenzugriff",
+          "card_access": "Karten und Panel",
           "viewer_token": "Viewer-Token (optional)",
           "clip_quality": "Clip-Qualität (Medienbrowser)",
           "allow_updates": "Updates aus Home Assistant erlauben"
         },
         "data_description": {
+          "viewer_token": "Token eines camera.ui-Benutzers für alle, die keine Administratoren sind. Ohne Token nutzen die Karten das Token der Integration, und nur Administratoren sehen das Panel.",
           "allow_updates": "Installiert Server- und Plugin-Updates von camera.ui über die Update-Entities. Aus lässt sie sichtbar, aber ohne Installieren-Knopf."
         }
       }

@@ -29,7 +29,7 @@ from .const import (
     CONF_VIEWER_TOKEN,
     DOMAIN,
 )
-from .panel_session import PANEL_COOKIE, PANEL_SESSION_TTL, panel_proxy_base
+from .panel_session import PANEL_COOKIE, PANEL_SESSION_TTL, panel_open_to_all, panel_proxy_base
 from .rpc import CameraUiRpcError
 
 if TYPE_CHECKING:
@@ -77,16 +77,17 @@ class CameraUiPanelSessionView(HomeAssistantView):
     requires_auth = True
 
     async def post(self, request: web.Request, entry_id: str) -> web.Response:
-        if not request[KEY_HASS_USER].is_admin:
-            raise web.HTTPForbidden
         entry = _get_loaded_entry(request.app[KEY_HASS], entry_id)
         if not entry:
             raise web.HTTPNotFound
+        admin = request[KEY_HASS_USER].is_admin
+        if not admin and not panel_open_to_all(entry):
+            raise web.HTTPForbidden
 
         response = web.Response(status=204, headers={hdrs.CACHE_CONTROL: "no-store"})
         response.set_cookie(
             PANEL_COOKIE,
-            entry.runtime_data.panel_sessions.create(),
+            entry.runtime_data.panel_sessions.create(admin),
             path=panel_proxy_base(entry_id),
             max_age=PANEL_SESSION_TTL,
             secure=request.secure,
@@ -106,11 +107,12 @@ class CameraUiProxyView(HomeAssistantView):
         entry = _get_loaded_entry(request.app[KEY_HASS], entry_id)
         if not entry:
             raise web.HTTPNotFound
+        session = entry.runtime_data.panel_sessions.find(request.cookies.get(PANEL_COOKIE))
         # 403, HA's ban counts every 401 as a failed login
-        if not entry.runtime_data.panel_sessions.valid(request.cookies.get(PANEL_COOKIE)):
+        if not session:
             raise web.HTTPForbidden
 
-        token = entry.data[CONF_TOKEN]
+        token = _token_for(entry, admin=session.admin)
         if _is_websocket(request):
             return await _proxy_ws(request, entry, path, token)
         return await _proxy_http(
@@ -476,8 +478,12 @@ def _cards_url(entry: ConfigEntry, file: str) -> URL:
 
 def _card_token(request: web.Request, entry: ConfigEntry) -> str:
     user = request.get(KEY_HASS_USER)
+    return _token_for(entry, admin=bool(user and user.is_admin))
+
+
+def _token_for(entry: ConfigEntry, admin: bool) -> str:
     viewer = entry.options.get(CONF_VIEWER_TOKEN)
-    if viewer and not (user and user.is_admin):
+    if viewer and not admin:
         return str(viewer)
     return str(entry.data[CONF_TOKEN])
 

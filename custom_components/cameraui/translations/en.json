@@ -121,14 +121,15 @@
     "step": {
       "init": {
         "title": "camera.ui options",
-        "description": "Who may use the camera.ui dashboard cards. Administrators use the integration's API token. Other users use the viewer token below, or the integration token if none is set. The clip quality applies to recordings played from the media browser.",
+        "description": "Who may use the camera.ui dashboard cards and the sidebar panel. Administrators use the integration's API token, everyone else the viewer token below. The clip quality applies to recordings played from the media browser.",
         "data": {
-          "card_access": "Card access",
+          "card_access": "Cards and panel",
           "viewer_token": "Viewer token (optional)",
           "clip_quality": "Clip quality (media browser)",
           "allow_updates": "Allow updates from Home Assistant"
         },
         "data_description": {
+          "viewer_token": "Token of a camera.ui user for everyone who isn't an administrator. Without it, the cards use the integration's token and only administrators see the panel.",
           "allow_updates": "Installs camera.ui server and plugin updates from the update entities. Off keeps them visible without an install button."
         }
       }

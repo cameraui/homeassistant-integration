@@ -11,7 +11,7 @@ from homeassistant.components.frontend import (
 )
 from homeassistant.components.http import StaticPathConfig
 
-from .panel_session import panel_proxy_base
+from .panel_session import panel_open_to_all, panel_proxy_base
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -66,7 +66,7 @@ def async_register_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
             "proxyUrl": panel_proxy_base(entry.entry_id),
             "sessionPath": f"cameraui/session/{entry.entry_id}",
         },
-        require_admin=True,
+        require_admin=not panel_open_to_all(entry),
     )
 
 

@@ -60,7 +60,7 @@ async def test_download_check_reaches_the_server(
     entry.add_to_hass(hass)
     entry.mock_state(hass, ConfigEntryState.LOADED)
     entry.runtime_data = SimpleNamespace(panel_sessions=PanelSessions())
-    cookie = {hdrs.COOKIE: f"{PANEL_COOKIE}={entry.runtime_data.panel_sessions.create()}"}
+    cookie = {hdrs.COOKIE: f"{PANEL_COOKIE}={entry.runtime_data.panel_sessions.create(admin=True)}"}
 
     upstream_session = aiohttp.ClientSession(connector=aiohttp.TCPConnector(ssl=False))
     monkeypatch.setattr(views, "async_get_clientsession", lambda hass, verify_ssl=True: upstream_session)
@@ -115,7 +115,7 @@ async def test_encoded_camera_name_reaches_the_server(
     entry.add_to_hass(hass)
     entry.mock_state(hass, ConfigEntryState.LOADED)
     entry.runtime_data = SimpleNamespace(panel_sessions=PanelSessions())
-    cookie = {hdrs.COOKIE: f"{PANEL_COOKIE}={entry.runtime_data.panel_sessions.create()}"}
+    cookie = {hdrs.COOKIE: f"{PANEL_COOKIE}={entry.runtime_data.panel_sessions.create(admin=True)}"}
 
     upstream_session = aiohttp.ClientSession(connector=aiohttp.TCPConnector(ssl=False))
     monkeypatch.setattr(views, "async_get_clientsession", lambda hass, verify_ssl=True: upstream_session)
