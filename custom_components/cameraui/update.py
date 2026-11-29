@@ -17,7 +17,7 @@ from homeassistant.helpers.update_coordinator import (
 
 from .api import CameraUiApiError, CameraUiClient
 from .const import CONF_ALLOW_UPDATES, DOMAIN
-from .devices import async_get_device
+from .devices import async_get_device, server_device
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -78,7 +78,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: Any, async_add_entities:
 
     client.add_update_callback(_server_changed)
 
-    device = _server_device(entry)
+    device = server_device(entry.entry_id)
     allow_install = entry.options.get(CONF_ALLOW_UPDATES, True)
 
     # the registry does not reliably pick up a changed name from device_info
@@ -109,18 +109,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: Any, async_add_entities:
     async_add_entities(entities)
 
     entry.async_on_unload(coordinator.async_add_listener(_sync_plugin_entities))
-
-
-def _server_device(entry: Any) -> DeviceInfo:
-    # HA composes every display name as "<device> <entity>", so the device
-    # carries the short brand name; renaming the device once (multi-server)
-    # cascades into all update entity names
-    return DeviceInfo(
-        identifiers={(DOMAIN, f"server_{entry.entry_id}")},
-        name="camera.ui",
-        manufacturer="camera.ui",
-        model="Server",
-    )
 
 
 class CameraUiServerUpdateEntity(CoordinatorEntity[CameraUiUpdateCoordinator], UpdateEntity):

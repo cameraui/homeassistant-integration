@@ -8,6 +8,7 @@
 - **New cameras and sensors go into the area of their room.** A device Home Assistant creates from now on goes into the area named like its room in camera.ui, devices already there keep their area.
 - **Sensors of one device show up as one device in Home Assistant.** A multi-sensor with contact, temperature and leak becomes one device with its manufacturer, model and firmware, and its entities are named after their part of the device. Entities keep their history.
 - **Privacy mode as a switch.** With an admin token each camera gets a Privacy mode switch. While it is on, the camera shows the privacy picture and offers no stream.
+- **Assistant cost and tokens as sensors.** With an admin token the camera.ui device shows how many tokens the assistant used this month and what they cost by camera.ui's estimate. See [Assistant usage](https://docs.cameraui.com/home-assistant/integration#assistant-usage).
 - **A camera disabled in camera.ui offers no stream.** Before, Home Assistant kept trying to open it.
 - **Alarm panels offer only the modes the alarm system has.** A system without night mode, say, shows no night button.
 - **Buttons, access readers, chimes, displays and air quality.** Button presses and access attempts arrive as event entities, a display as a text entity with its presets as a select, a chime as a siren with its tone as a select. The volume of a siren or chime is a number entity, and each air quality reading a sensor of its own. Volume, tone and display presets sit under Configuration on the device page.

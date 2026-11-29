@@ -71,6 +71,12 @@
       "classification": {
         "name": "Klassifizierung"
       },
+      "assistant_cost": {
+        "name": "Assistent-Kosten diesen Monat"
+      },
+      "assistant_tokens": {
+        "name": "Assistent-Tokens diesen Monat"
+      },
       "level": {
         "state": {
           "excellent": "Ausgezeichnet",

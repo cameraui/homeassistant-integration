@@ -1,17 +1,29 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
+from datetime import datetime, timedelta
 from typing import Any
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
 from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from . import CameraUiConfigEntry
-from .const import SIGNAL_DETECTION
+from .api import CameraUiApiError, CameraUiAuthError, CameraUiClient
+from .const import DOMAIN, SIGNAL_DETECTION
 from .coordinator import CameraUiCoordinator
+from .devices import server_device
 from .entity import (
     CameraUiEntity,
     CameraUiSensorEntity,
@@ -23,7 +35,11 @@ from .entity import (
 from .sensor_manager import CameraUiSensorManager
 from .sensor_map import sensor_semantics
 
+_LOGGER = logging.getLogger(__name__)
+
 PARALLEL_UPDATES = 0
+
+USAGE_SCAN_INTERVAL = timedelta(minutes=5)
 
 # camera.ui detector type -> entity key / translation_key
 DETECTION_VALUE_SENSORS = [
@@ -31,6 +47,23 @@ DETECTION_VALUE_SENSORS = [
     ("licensePlate", "license_plate"),
     ("classifier", "classification"),
 ]
+
+ASSISTANT_USAGE_SENSORS = (
+    SensorEntityDescription(
+        key="cost",
+        translation_key="assistant_cost",
+        device_class=SensorDeviceClass.MONETARY,
+        native_unit_of_measurement="USD",
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=2,
+    ),
+    SensorEntityDescription(
+        key="tokens",
+        translation_key="assistant_tokens",
+        native_unit_of_measurement="tokens",
+        state_class=SensorStateClass.TOTAL,
+    ),
+)
 
 
 async def async_setup_entry(
@@ -48,6 +81,25 @@ async def async_setup_entry(
 
     for sensor_type, kind in DETECTION_VALUE_SENSORS:
         async_setup_detection_entities(hass, entry, async_add_entities, sensor_type, make_factory(kind))
+
+    if await coordinator.client.is_admin():
+        await async_setup_assistant_usage(hass, entry, async_add_entities)
+
+
+async def async_setup_assistant_usage(
+    hass: HomeAssistant, entry: CameraUiConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
+    client = entry.runtime_data.coordinator.client
+    status = await client.get_assistant_status()
+    if status is None:
+        return
+    usage = CameraUiAssistantUsageCoordinator(hass, entry, client)
+    await usage.async_refresh()
+    enabled = status.get("state") != "disabled"
+    async_add_entities(
+        CameraUiAssistantUsage(usage, entry.entry_id, description, enabled)
+        for description in ASSISTANT_USAGE_SENSORS
+    )
 
 
 def reading_entities(manager: CameraUiSensorManager, sensor: dict[str, Any]) -> list[CameraUiReading]:
@@ -164,3 +216,63 @@ class CameraUiDetectionValueSensor(CameraUiEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return {"detections": self._detections}
+
+
+class CameraUiAssistantUsageCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+    def __init__(self, hass: HomeAssistant, entry: CameraUiConfigEntry, client: CameraUiClient) -> None:
+        super().__init__(
+            hass,
+            _LOGGER,
+            name=f"{DOMAIN}_assistant_usage",
+            update_interval=USAGE_SCAN_INTERVAL,
+            config_entry=entry,
+        )
+        self.client = client
+
+    async def _async_update_data(self) -> dict[str, Any]:
+        try:
+            rows = await self.client.get_assistant_usage()
+        except CameraUiAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
+        except CameraUiApiError as err:
+            raise UpdateFailed(str(err)) from err
+
+        # camera.ui counts per calendar month in UTC
+        month_start = dt_util.utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        month = month_start.strftime("%Y-%m")
+        current = [row for row in rows if row["month"] == month]
+        tokens = sum(row["promptTokens"] + row["completionTokens"] for row in current)
+        since = max(month_start, self.data["since"]) if self.data else month_start
+        if self.data and since == self.data["since"] and tokens < self.data["tokens"]:
+            # the usage was reset in camera.ui
+            since = dt_util.utcnow()
+        return {
+            "since": since,
+            "cost": round(sum(row["costUsd"] for row in current), 6),
+            "tokens": tokens,
+        }
+
+
+class CameraUiAssistantUsage(CoordinatorEntity[CameraUiAssistantUsageCoordinator], SensorEntity):
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: CameraUiAssistantUsageCoordinator,
+        entry_id: str,
+        description: SensorEntityDescription,
+        enabled: bool,
+    ) -> None:
+        super().__init__(coordinator)
+        self.entity_description = description
+        self._attr_unique_id = f"{entry_id}_assistant_{description.key}"
+        self._attr_device_info = server_device(entry_id)
+        self._attr_entity_registry_enabled_default = enabled
+
+    @property
+    def native_value(self) -> float:
+        return self.coordinator.data[self.entity_description.key]
+
+    @property
+    def last_reset(self) -> datetime:
+        return self.coordinator.data["since"]

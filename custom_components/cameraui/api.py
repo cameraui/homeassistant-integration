@@ -188,6 +188,19 @@ class CameraUiClient:
             timeout=aiohttp.ClientTimeout(total=1800),
         )
 
+    async def get_assistant_status(self) -> dict[str, Any] | None:
+        try:
+            response = await self._request("GET", "/assistant/status")
+        except CameraUiAuthError:
+            raise
+        except CameraUiApiError:
+            return None
+        return await response.json()
+
+    async def get_assistant_usage(self) -> list[dict[str, Any]]:
+        response = await self._request("GET", "/assistant/usage/all")
+        return await response.json()
+
     async def get_sensors(self) -> list[dict[str, Any]]:
         response = await self._request("GET", "/sensors")
         data = await response.json()

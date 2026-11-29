@@ -45,3 +45,15 @@ def async_set_via_device(
         info["via_device"] = parent
     elif device := async_get_device(hass, parent, entry_id):
         info["via_device_id"] = device.id
+
+
+def server_device(entry_id: str) -> DeviceInfo:
+    # HA composes every display name as "<device> <entity>", so the device
+    # carries the short brand name; renaming the device once (multi-server)
+    # cascades into all entity names
+    return DeviceInfo(
+        identifiers={(DOMAIN, f"server_{entry_id}")},
+        name="camera.ui",
+        manufacturer="camera.ui",
+        model="Server",
+    )
