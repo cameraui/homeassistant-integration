@@ -81,7 +81,7 @@ def async_setup_ptz_service(hass: HomeAssistant) -> None:
                 continue
 
             manager = runtime_data.sensor_manager
-            sensor = manager.sensor_for_camera_type(entity.unique_id, "ptz")
+            sensor = manager.chosen_sensor(entity.unique_id, "ptz")
             if not sensor:
                 continue
             await manager.async_command(sensor["id"], prop, value)

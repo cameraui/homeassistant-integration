@@ -52,9 +52,7 @@ class CameraUiCamera(CameraUiEntity, Camera):
                 for source in self.camera_data.get("sources", [])
             ],
         }
-        ptz = self.coordinator.config_entry.runtime_data.sensor_manager.sensor_for_camera_type(
-            self._camera_id, "ptz"
-        )
+        ptz = self.coordinator.config_entry.runtime_data.sensor_manager.chosen_sensor(self._camera_id, "ptz")
         if ptz:
             attrs["ptz"] = ptz.get("capabilities", [])
         return attrs

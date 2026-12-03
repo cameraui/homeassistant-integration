@@ -53,12 +53,21 @@ class CameraUiSensorManager:
             for camera_id in sensor.get("assignedCameraIds", [])
         }
 
-    def sensor_for_camera_type(self, camera_id: str, sensor_type: str) -> dict[str, Any] | None:
+    def chosen_sensor(self, camera_id: str, sensor_type: str) -> dict[str, Any] | None:
+        camera = (self._coordinator.data or {}).get(camera_id) or {}
+        slot = (camera.get("assignments") or {}).get(sensor_type) or {}
+        if sensor_id := slot.get("sensorId"):
+            return self._sensors.get(sensor_id)
+        # camera.ui before 2.6.1 names only the plugin
+        if not (plugin_id := slot.get("id")):
+            return None
         return next(
             (
-                s
-                for s in self._sensors.values()
-                if s.get("type") == sensor_type and camera_id in s.get("assignedCameraIds", [])
+                sensor
+                for sensor in self._sensors.values()
+                if sensor.get("type") == sensor_type
+                and sensor.get("pluginId") == plugin_id
+                and camera_id in sensor.get("assignedCameraIds", [])
             ),
             None,
         )
