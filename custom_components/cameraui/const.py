@@ -17,7 +17,7 @@ CARD_ACCESS_ADMINS = "admins"
 CARD_ACCESS_ALL = "all_users"
 
 SIGNAL_DETECTION = f"{DOMAIN}_detection"
-SIGNAL_OBJECTS = f"{DOMAIN}_objects"
+SIGNAL_ACTIVITY = f"{DOMAIN}_activity"
 
 # fired on the HA event bus for automations to trigger on
 EVENT_CAMERAUI = f"{DOMAIN}_event"

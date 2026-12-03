@@ -65,8 +65,8 @@ class FakeEventsClient:
         self.sensors: dict[str, dict[str, Any]] = {}
         self._detection: list[Callable[[dict[str, Any]], None]] = []
         self._connection: list[Callable[[bool], None]] = []
-        self._subscribed: list[Callable[[list[str] | None, dict[str, list[str]] | None], None]] = []
-        self._objects: list[Callable[[dict[str, Any]], None]] = []
+        self._subscribed: list[Callable[[list[str] | None, dict[str, dict[str, Any]] | None], None]] = []
+        self._activity: list[Callable[[dict[str, Any]], None]] = []
         self._sensor: list[Callable[[dict[str, Any]], None]] = []
         self.commands: list[tuple[str, str, Any]] = []
 
@@ -77,12 +77,12 @@ class FakeEventsClient:
         self._connection.append(callback)
 
     def on_subscribed(
-        self, callback: Callable[[list[str] | None, dict[str, list[str]] | None], None]
+        self, callback: Callable[[list[str] | None, dict[str, dict[str, Any]] | None], None]
     ) -> None:
         self._subscribed.append(callback)
 
-    def on_objects(self, callback: Callable[[dict[str, Any]], None]) -> None:
-        self._objects.append(callback)
+    def on_activity(self, callback: Callable[[dict[str, Any]], None]) -> None:
+        self._activity.append(callback)
 
     def on_sensor(self, callback: Callable[[dict[str, Any]], None]) -> None:
         self._sensor.append(callback)
@@ -95,14 +95,14 @@ class FakeEventsClient:
         for callback in self._connection:
             callback(connected)
 
-    def subscribed(self, active: list[str] | None, objects: dict[str, list[str]] | None = None) -> None:
+    def subscribed(self, active: list[str] | None, activity: dict[str, dict[str, Any]] | None = None) -> None:
         for callback in self._subscribed:
-            callback(active, objects)
+            callback(active, activity)
         self.connection(True)
 
-    def objects(self, camera_id: str, labels: list[str]) -> None:
-        for callback in self._objects:
-            callback({"cameraId": camera_id, "labels": labels})
+    def activity(self, camera_id: str, objects: list[str], motion: bool = False) -> None:
+        for callback in self._activity:
+            callback({"cameraId": camera_id, "motion": motion, "objects": objects, "attributes": []})
 
     def sensor(self, message: dict[str, Any]) -> None:
         for callback in self._sensor:

@@ -9,7 +9,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import CameraUiConfigEntry
-from .const import OBJECT_DETECTION_LABELS, SIGNAL_DETECTION, SIGNAL_OBJECTS
+from .const import OBJECT_DETECTION_LABELS, SIGNAL_ACTIVITY, SIGNAL_DETECTION
 from .coordinator import CameraUiCoordinator
 from .entity import (
     CameraUiEntity,
@@ -70,20 +70,31 @@ class CameraUiMotionSensor(CameraUiEntity, BinarySensorEntity):
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
+        self._attr_is_on = self.coordinator.activity(self._camera_id)["motion"]
         self.async_on_remove(
             async_dispatcher_connect(
                 self.hass, f"{SIGNAL_DETECTION}_{self._camera_id}", self._handle_detection
             )
         )
+        self.async_on_remove(
+            async_dispatcher_connect(self.hass, f"{SIGNAL_ACTIVITY}_{self._camera_id}", self._handle_activity)
+        )
 
     @callback
     def _handle_detection(self, message: dict[str, Any]) -> None:
         event = message.get("event", {})
-        self._attr_is_on = event.get("state") == "active"
+        # servers before 2.6.1 report no activity, motion then holds for the whole event
+        if not self.coordinator.reports_activity:
+            self._attr_is_on = event.get("state") == "active"
         self._attr_extra_state_attributes = {
             "event_id": event.get("id"),
             "detection_types": event.get("types", []),
         }
+        self.async_write_ha_state()
+
+    @callback
+    def _handle_activity(self, activity: dict[str, Any]) -> None:
+        self._attr_is_on = activity["motion"]
         self.async_write_ha_state()
 
 
@@ -99,27 +110,27 @@ class CameraUiObjectSensor(CameraUiEntity, BinarySensorEntity):
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        self._attr_is_on = self._label in self.coordinator.object_labels(self._camera_id)
+        self._attr_is_on = self._label in self.coordinator.activity(self._camera_id)["objects"]
         self.async_on_remove(
             async_dispatcher_connect(
                 self.hass, f"{SIGNAL_DETECTION}_{self._camera_id}", self._handle_detection
             )
         )
         self.async_on_remove(
-            async_dispatcher_connect(self.hass, f"{SIGNAL_OBJECTS}_{self._camera_id}", self._handle_objects)
+            async_dispatcher_connect(self.hass, f"{SIGNAL_ACTIVITY}_{self._camera_id}", self._handle_activity)
         )
 
     @callback
     def _handle_detection(self, message: dict[str, Any]) -> None:
-        # servers before 2.6.1 report no tracked objects, the sensor then holds for the whole event
-        if self.coordinator.reports_objects:
+        # servers before 2.6.1 report no activity, the sensor then holds for the whole event
+        if self.coordinator.reports_activity:
             return
         self._attr_is_on = self._label in message.get("labels", [])
         self.async_write_ha_state()
 
     @callback
-    def _handle_objects(self, labels: list[str]) -> None:
-        self._attr_is_on = self._label in labels
+    def _handle_activity(self, activity: dict[str, Any]) -> None:
+        self._attr_is_on = self._label in activity["objects"]
         self.async_write_ha_state()
 
 

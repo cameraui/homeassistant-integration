@@ -134,12 +134,16 @@ async def test_unload_while_connected_closes_the_event_socket(
 
 
 @pytest.mark.parametrize(
-    ("ack", "active", "objects"),
+    ("ack", "active", "activity"),
     [
         (
-            {"subscribed": "all", "active": ["cam1"], "objects": {"cam1": ["person"]}},
+            {
+                "subscribed": "all",
+                "active": ["cam1"],
+                "activity": {"cam1": {"motion": True, "objects": ["person"], "attributes": []}},
+            },
             ["cam1"],
-            {"cam1": ["person"]},
+            {"cam1": {"motion": True, "objects": ["person"], "attributes": []}},
         ),
         ({"subscribed": "all", "active": ["cam1"]}, ["cam1"], None),
         ({"subscribed": "all"}, None, None),
@@ -150,7 +154,7 @@ async def test_connected_is_reported_after_the_subscribe_ack(
     server_tls: ssl.SSLContext,
     ack: dict[str, Any],
     active: list[str] | None,
-    objects: dict[str, list[str]] | None,
+    activity: dict[str, dict[str, Any]] | None,
 ) -> None:
     connects: list[str] = []
     runner, port, server = await start_events_server(server_tls, connects)
@@ -167,7 +171,7 @@ async def test_connected_is_reported_after_the_subscribe_ack(
             client.on_connection(lambda connected: calls.append(("connection", connected)))
             await client.connect_events()
             await wait_until(lambda: len(calls) == 2)
-            assert calls == [("subscribed", active, objects), ("connection", True)]
+            assert calls == [("subscribed", active, activity), ("connection", True)]
             await client.disconnect_events()
     finally:
         await stop_events_server(runner, server)

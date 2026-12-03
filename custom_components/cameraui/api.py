@@ -34,8 +34,10 @@ class CameraUiClient:
         self._sio: socketio.AsyncClient | None = None
         self._detection_callbacks: list[Callable[[dict[str, Any]], None]] = []
         self._connection_callbacks: list[Callable[[bool], None]] = []
-        self._subscribed_callbacks: list[Callable[[list[str] | None, dict[str, list[str]] | None], None]] = []
-        self._objects_callbacks: list[Callable[[dict[str, Any]], None]] = []
+        self._subscribed_callbacks: list[
+            Callable[[list[str] | None, dict[str, dict[str, Any]] | None], None]
+        ] = []
+        self._activity_callbacks: list[Callable[[dict[str, Any]], None]] = []
         self._sensor_callbacks: list[Callable[[dict[str, Any]], None]] = []
         self._update_callbacks: list[Callable[[], None]] = []
 
@@ -229,14 +231,13 @@ class CameraUiClient:
     def on_connection(self, callback: Callable[[bool], None]) -> None:
         self._connection_callbacks.append(callback)
 
-    # active: cameras with a running detection, objects: labels tracked per camera, each None from servers that do not report them
     def on_subscribed(
-        self, callback: Callable[[list[str] | None, dict[str, list[str]] | None], None]
+        self, callback: Callable[[list[str] | None, dict[str, dict[str, Any]] | None], None]
     ) -> None:
         self._subscribed_callbacks.append(callback)
 
-    def on_objects(self, callback: Callable[[dict[str, Any]], None]) -> None:
-        self._objects_callbacks.append(callback)
+    def on_activity(self, callback: Callable[[dict[str, Any]], None]) -> None:
+        self._activity_callbacks.append(callback)
 
     def on_sensor(self, callback: Callable[[dict[str, Any]], None]) -> None:
         self._sensor_callbacks.append(callback)
@@ -259,11 +260,11 @@ class CameraUiClient:
         # connected only after the ack, else a detection that ended in the outage shows on for a moment
         def subscribed(ack: Any = None) -> None:
             active = ack.get("active") if isinstance(ack, dict) else None
-            objects = ack.get("objects") if isinstance(ack, dict) else None
+            activity = ack.get("activity") if isinstance(ack, dict) else None
             for listener in self._subscribed_callbacks:
                 listener(
                     active if isinstance(active, list) else None,
-                    objects if isinstance(objects, dict) else None,
+                    activity if isinstance(activity, dict) else None,
                 )
             for callback in self._connection_callbacks:
                 callback(True)
@@ -282,9 +283,9 @@ class CameraUiClient:
             for callback in self._detection_callbacks:
                 callback(message)
 
-        @sio.on("objects", namespace="/events")
-        async def objects(message: dict[str, Any]) -> None:
-            for callback in self._objects_callbacks:
+        @sio.on("activity", namespace="/events")
+        async def activity(message: dict[str, Any]) -> None:
+            for callback in self._activity_callbacks:
                 callback(message)
 
         @sio.on("sensor", namespace="/events")
