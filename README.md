@@ -105,7 +105,7 @@ Motion and the camera's sensors are entities you can trigger on directly. Detect
 
 ### Object sensors
 
-Cameras with object detection get binary sensors for person, vehicle and animal. Each is on while that object is in view and turns off when the detection ends.
+Cameras with object detection get binary sensors for person, vehicle and animal. Each is on while camera.ui tracks that object in the picture.
 
 ```yaml
 trigger:
