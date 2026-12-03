@@ -11,7 +11,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import CameraUiApiError, CameraUiAuthError, CameraUiClient
-from .const import DOMAIN, EVENT_CAMERAUI, SIGNAL_DETECTION, signal_connection
+from .const import DOMAIN, EVENT_CAMERAUI, SIGNAL_DETECTION, SIGNAL_OBJECTS, signal_connection
 
 if TYPE_CHECKING:
     from . import CameraUiConfigEntry
@@ -34,10 +34,20 @@ class CameraUiCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         )
         self.client = client
         self._detections: dict[str, dict[str, Any]] = {}
+        self._objects: dict[str, list[str]] = {}
         self._server_reports_active = False
+        self._server_reports_objects = False
         client.on_detection(self._handle_detection)
+        client.on_objects(self._handle_objects)
         client.on_subscribed(self._handle_subscribed)
         client.on_connection(self._handle_connection)
+
+    @property
+    def reports_objects(self) -> bool:
+        return self._server_reports_objects
+
+    def object_labels(self, camera_id: str) -> list[str]:
+        return self._objects.get(camera_id, [])
 
     async def _async_update_data(self) -> dict[str, dict[str, Any]]:
         try:
@@ -153,12 +163,29 @@ class CameraUiCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                 self._end_detection(state)
         async_dispatcher_send(self.hass, signal_connection(self.config_entry.entry_id), connected)
 
-    def _handle_subscribed(self, active: list[str] | None) -> None:
+    def _handle_subscribed(self, active: list[str] | None, objects: dict[str, list[str]] | None) -> None:
         self._server_reports_active = active is not None
         running = set(active or ())
         for camera_id, state in list(self._detections.items()):
             if camera_id not in running:
                 self._end_detection(state)
+
+        self._server_reports_objects = objects is not None
+        tracked = objects or {}
+        for camera_id in set(self._objects) | set(tracked):
+            self._set_objects(camera_id, tracked.get(camera_id, []))
+
+    def _handle_objects(self, message: dict[str, Any]) -> None:
+        camera_id = message.get("cameraId")
+        if camera_id:
+            self._set_objects(camera_id, message.get("labels", []))
+
+    def _set_objects(self, camera_id: str, labels: list[str]) -> None:
+        if labels:
+            self._objects[camera_id] = labels
+        else:
+            self._objects.pop(camera_id, None)
+        async_dispatcher_send(self.hass, f"{SIGNAL_OBJECTS}_{camera_id}", labels)
 
     def _end_detection(self, state: dict[str, Any]) -> None:
         self._handle_detection({"type": "end", "event": {**state["event"], "state": "ended"}})

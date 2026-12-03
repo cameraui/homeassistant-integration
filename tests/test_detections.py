@@ -7,7 +7,8 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from pytest_homeassistant_custom_component.common import async_capture_events
 
-from custom_components.cameraui.const import EVENT_CAMERAUI, SIGNAL_DETECTION
+from custom_components.cameraui.binary_sensor import CameraUiObjectSensor
+from custom_components.cameraui.const import EVENT_CAMERAUI, SIGNAL_DETECTION, SIGNAL_OBJECTS
 from custom_components.cameraui.coordinator import CameraUiCoordinator
 
 from .helpers import FakeEventsClient, make_entry
@@ -143,3 +144,83 @@ async def test_replayed_start_of_a_running_event_is_not_a_second_start(hass: Hom
     assert fired(events) == [("cam1", "start", "e1"), ("cam1", "object", "e1")]
     assert seen[-1]["labels"] == ["car", "person"]
     unsub()
+
+
+def make_object_sensor(
+    hass: HomeAssistant, label: str
+) -> tuple[FakeEventsClient, CameraUiCoordinator, CameraUiObjectSensor]:
+    entry = make_entry()
+    entry.add_to_hass(hass)
+    client = FakeEventsClient()
+    coordinator = CameraUiCoordinator(hass, entry, client)  # type: ignore[arg-type]
+    coordinator.data = {"cam1": {"name": "Front"}}
+    sensor = CameraUiObjectSensor(coordinator, "cam1", label)
+    sensor.async_write_ha_state = lambda: None  # type: ignore[method-assign]
+    return client, coordinator, sensor
+
+
+def record_objects(hass: HomeAssistant, camera_id: str) -> tuple[list[list[str]], Callable[[], None]]:
+    seen: list[list[str]] = []
+
+    @callback
+    def record(labels: list[str]) -> None:
+        seen.append(labels)
+
+    return seen, async_dispatcher_connect(hass, f"{SIGNAL_OBJECTS}_{camera_id}", record)
+
+
+async def test_tracked_objects_follow_the_server(hass: HomeAssistant) -> None:
+    client, coordinator, _ = make_object_sensor(hass, "person")
+    seen, unsub = record_objects(hass, "cam1")
+
+    client.subscribed([], {"cam1": ["person"]})
+    client.objects("cam1", ["person", "vehicle"])
+    client.objects("cam1", [])
+    await hass.async_block_till_done()
+
+    assert coordinator.reports_objects
+    assert seen == [["person"], ["person", "vehicle"], []]
+    assert coordinator.object_labels("cam1") == []
+    unsub()
+
+
+async def test_reconnect_clears_objects_the_server_no_longer_tracks(hass: HomeAssistant) -> None:
+    client, coordinator, _ = make_object_sensor(hass, "person")
+    seen, unsub = record_objects(hass, "cam1")
+
+    client.subscribed([], {})
+    client.objects("cam1", ["person"])
+    client.connection(False)
+    client.subscribed([], {})
+    await hass.async_block_till_done()
+
+    assert seen == [["person"], []]
+    assert coordinator.object_labels("cam1") == []
+    unsub()
+
+
+async def test_object_sensor_follows_tracking_and_ignores_event_labels(hass: HomeAssistant) -> None:
+    client, _, sensor = make_object_sensor(hass, "person")
+    client.subscribed([], {})
+
+    sensor._handle_detection(start_message("cam1", "e1"))
+    assert not sensor.is_on
+
+    sensor._handle_objects(["person"])
+    assert sensor.is_on
+
+    sensor._handle_objects(["vehicle"])
+    assert not sensor.is_on
+
+
+async def test_object_sensor_holds_for_the_event_on_older_servers(hass: HomeAssistant) -> None:
+    client, _, sensor = make_object_sensor(hass, "person")
+    client.subscribed([])
+
+    sensor._handle_detection(start_message("cam1", "e1"))
+    assert sensor.is_on
+
+    sensor._handle_detection(
+        {"type": "end", "event": {"id": "e1", "cameraId": "cam1", "state": "ended"}, "labels": []}
+    )
+    assert not sensor.is_on

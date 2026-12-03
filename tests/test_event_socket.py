@@ -134,11 +134,23 @@ async def test_unload_while_connected_closes_the_event_socket(
 
 
 @pytest.mark.parametrize(
-    ("ack", "active"),
-    [({"subscribed": "all", "active": ["cam1"]}, ["cam1"]), ({"subscribed": "all"}, None)],
+    ("ack", "active", "objects"),
+    [
+        (
+            {"subscribed": "all", "active": ["cam1"], "objects": {"cam1": ["person"]}},
+            ["cam1"],
+            {"cam1": ["person"]},
+        ),
+        ({"subscribed": "all", "active": ["cam1"]}, ["cam1"], None),
+        ({"subscribed": "all"}, None, None),
+    ],
 )
 async def test_connected_is_reported_after_the_subscribe_ack(
-    socket_enabled: None, server_tls: ssl.SSLContext, ack: dict[str, Any], active: list[str] | None
+    socket_enabled: None,
+    server_tls: ssl.SSLContext,
+    ack: dict[str, Any],
+    active: list[str] | None,
+    objects: dict[str, list[str]] | None,
 ) -> None:
     connects: list[str] = []
     runner, port, server = await start_events_server(server_tls, connects)
@@ -147,15 +159,15 @@ async def test_connected_is_reported_after_the_subscribe_ack(
     async def subscribe(sid: str, payload: Any) -> dict[str, Any]:
         return ack
 
-    calls: list[tuple[str, Any]] = []
+    calls: list[tuple[Any, ...]] = []
     try:
         async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(ssl=False)) as session:
             client = CameraUiClient("127.0.0.1", port, TOKEN, session)
-            client.on_subscribed(lambda running: calls.append(("subscribed", running)))
+            client.on_subscribed(lambda running, tracked: calls.append(("subscribed", running, tracked)))
             client.on_connection(lambda connected: calls.append(("connection", connected)))
             await client.connect_events()
             await wait_until(lambda: len(calls) == 2)
-            assert calls == [("subscribed", active), ("connection", True)]
+            assert calls == [("subscribed", active, objects), ("connection", True)]
             await client.disconnect_events()
     finally:
         await stop_events_server(runner, server)
