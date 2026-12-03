@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1
+
+**Needs camera.ui 2.6.1.** With an older camera.ui the integration keeps working as before.
+
+- **Person, vehicle and animal sensors follow the object.** They turn off once camera.ui no longer tracks the object in the picture, not when the whole detection ends. See [Motion and object detection](https://docs.cameraui.com/home-assistant/integration#motion-and-object-detection).
+- **The PTZ service moves the PTZ the camera uses.** A camera with more than one PTZ sensor, its own and one from ONVIF say, moves with the one picked in camera.ui. The PTZ attributes of the camera entity come from that sensor too.
+
 ## 0.6.0
 
 **Needs camera.ui 2.6.0.** With an older camera.ui the integration keeps working, without most of what is new.
