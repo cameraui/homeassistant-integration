@@ -6,6 +6,7 @@
 
 - **Motion, person, vehicle and animal sensors follow the picture.** Motion is on while camera.ui detects motion, an object sensor while camera.ui tracks that object, not until the whole detection ends. See [Motion and object detection](https://docs.cameraui.com/home-assistant/integration#motion-and-object-detection).
 - **The PTZ service moves the PTZ the camera uses.** A camera with more than one PTZ sensor, its own and one from ONVIF say, moves with the one picked in camera.ui. The PTZ attributes of the camera entity come from that sensor too.
+- **No more leftover entities.** The update entity of a plugin you uninstall in camera.ui goes away with it, also when the plugin was removed while Home Assistant was off. The Package sensors cameras used to have are removed too.
 - **Ready for Home Assistant 2026.12.** The integration no longer writes a deprecation warning about device info to the Home Assistant log, and keeps working past Home Assistant 2027.12.
 
 ## 0.6.0

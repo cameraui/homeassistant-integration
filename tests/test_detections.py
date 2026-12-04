@@ -4,11 +4,16 @@ from collections.abc import Callable
 from typing import Any
 
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from pytest_homeassistant_custom_component.common import async_capture_events
 
-from custom_components.cameraui.binary_sensor import CameraUiMotionSensor, CameraUiObjectSensor
-from custom_components.cameraui.const import EVENT_CAMERAUI, SIGNAL_ACTIVITY, SIGNAL_DETECTION
+from custom_components.cameraui.binary_sensor import (
+    CameraUiMotionSensor,
+    CameraUiObjectSensor,
+    async_remove_retired_object_sensors,
+)
+from custom_components.cameraui.const import DOMAIN, EVENT_CAMERAUI, SIGNAL_ACTIVITY, SIGNAL_DETECTION
 from custom_components.cameraui.coordinator import CameraUiCoordinator
 
 from .helpers import FakeEventsClient, make_entry
@@ -256,3 +261,18 @@ async def test_motion_sensor_holds_for_the_event_on_older_servers(hass: HomeAssi
 
     motion._handle_detection({"type": "end", "event": {"id": "e1", "cameraId": "cam1", "state": "ended"}})
     assert not motion.is_on
+
+
+async def test_a_retired_object_label_leaves_the_entity_registry(hass: HomeAssistant) -> None:
+    entry = make_entry()
+    entry.add_to_hass(hass)
+    coordinator = CameraUiCoordinator(hass, entry, FakeEventsClient())  # type: ignore[arg-type]
+    coordinator.data = {"cam-1": {"name": "Driveway"}}
+    registry = er.async_get(hass)
+    for unique_id in ("cam-1_object_package", "cam-1_object_person"):
+        registry.async_get_or_create("binary_sensor", DOMAIN, unique_id, config_entry=entry)
+
+    async_remove_retired_object_sensors(hass, coordinator)
+
+    assert registry.async_get_entity_id("binary_sensor", DOMAIN, "cam-1_object_package") is None
+    assert registry.async_get_entity_id("binary_sensor", DOMAIN, "cam-1_object_person") is not None

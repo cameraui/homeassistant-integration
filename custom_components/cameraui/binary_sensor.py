@@ -5,11 +5,12 @@ from typing import Any
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import CameraUiConfigEntry
-from .const import OBJECT_DETECTION_LABELS, SIGNAL_ACTIVITY, SIGNAL_DETECTION
+from .const import DOMAIN, OBJECT_DETECTION_LABELS, RETIRED_OBJECT_LABELS, SIGNAL_ACTIVITY, SIGNAL_DETECTION
 from .coordinator import CameraUiCoordinator
 from .entity import (
     CameraUiEntity,
@@ -29,6 +30,7 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: CameraUiConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data.coordinator
+    async_remove_retired_object_sensors(hass, coordinator)
 
     # motion is universal; object-label sensors appear per camera that has object detection
     async_add_entities(CameraUiMotionSensor(coordinator, camera_id) for camera_id in coordinator.data)
@@ -43,6 +45,16 @@ async def async_setup_entry(
     )
     async_setup_sensor_platform(hass, entry, async_add_entities, Platform.BINARY_SENSOR, CameraUiBinarySensor)
     async_setup_sensor_settings(hass, entry, async_add_entities, indicator_entities)
+
+
+@callback
+def async_remove_retired_object_sensors(hass: HomeAssistant, coordinator: CameraUiCoordinator) -> None:
+    registry = er.async_get(hass)
+    for camera_id in coordinator.data:
+        for label in RETIRED_OBJECT_LABELS:
+            unique_id = f"{camera_id}_object_{label}"
+            if entity_id := registry.async_get_entity_id(Platform.BINARY_SENSOR, DOMAIN, unique_id):
+                registry.async_remove(entity_id)
 
 
 def indicator_entities(manager: CameraUiSensorManager, sensor: dict[str, Any]) -> list[CameraUiIndicator]:

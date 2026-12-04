@@ -8,6 +8,7 @@ from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import (
@@ -90,9 +91,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: Any, async_add_entities:
 
     entities: list[UpdateEntity] = [CameraUiServerUpdateEntity(coordinator, entry, device, allow_install)]
     known_plugins: set[str] = set()
+    registry = er.async_get(hass)
+    prefix = plugin_update_prefix(entry.entry_id)
+
+    @callback
+    def _drop_gone_plugins() -> None:
+        # uninstalled plugins, also those removed while Home Assistant was down
+        for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+            name = entity.unique_id.removeprefix(prefix)
+            if (
+                entity.domain == "update"
+                and name != entity.unique_id
+                and name not in coordinator.data["plugins"]
+            ):
+                registry.async_remove(entity.entity_id)
+                known_plugins.discard(name)
 
     @callback
     def _sync_plugin_entities() -> None:
+        _drop_gone_plugins()
         fresh = [
             CameraUiPluginUpdateEntity(coordinator, entry, device, name, allow_install)
             for name in coordinator.data["plugins"]
@@ -107,8 +124,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: Any, async_add_entities:
         CameraUiPluginUpdateEntity(coordinator, entry, device, name, allow_install) for name in known_plugins
     )
     async_add_entities(entities)
+    _drop_gone_plugins()
 
     entry.async_on_unload(coordinator.async_add_listener(_sync_plugin_entities))
+
+
+def plugin_update_prefix(entry_id: str) -> str:
+    return f"{entry_id}_plugin_update_"
 
 
 class CameraUiServerUpdateEntity(CoordinatorEntity[CameraUiUpdateCoordinator], UpdateEntity):
@@ -183,7 +205,7 @@ class CameraUiPluginUpdateEntity(CoordinatorEntity[CameraUiUpdateCoordinator], U
     ) -> None:
         super().__init__(coordinator)
         self._plugin_name = plugin_name
-        self._attr_unique_id = f"{entry.entry_id}_plugin_update_{plugin_name}"
+        self._attr_unique_id = f"{plugin_update_prefix(entry.entry_id)}{plugin_name}"
         self._attr_device_info = device
         features = UpdateEntityFeature.RELEASE_NOTES
         if allow_install:

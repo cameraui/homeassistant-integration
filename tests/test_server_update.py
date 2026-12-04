@@ -4,10 +4,21 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import MockEntityPlatform
 
 from custom_components.cameraui.api import CameraUiApiError, CameraUiClient
-from custom_components.cameraui.update import CameraUiServerUpdateEntity
+from custom_components.cameraui.const import DOMAIN
+from custom_components.cameraui.update import (
+    CameraUiServerUpdateEntity,
+    async_setup_entry,
+    plugin_update_prefix,
+)
+
+from .helpers import make_entry
 
 LEFT_BEHIND = "winpc would no longer connect to camera.ui 2.4.0. Update them first or confirm the update."
 
@@ -21,6 +32,27 @@ class Response:
         if isinstance(self._body, Exception):
             raise self._body
         return self._body
+
+
+class PluginsClient:
+    def __init__(self, plugins: list[str]) -> None:
+        self.plugins = plugins
+        self.changed: list[Any] = []
+
+    async def get_info(self) -> dict[str, Any]:
+        return {"installedVersion": "2.6.0"}
+
+    async def get_server_versions(self) -> dict[str, Any]:
+        return {"dist-tags": {"latest": "2.6.0"}}
+
+    async def get_plugins(self) -> list[dict[str, Any]]:
+        return [{"pluginName": name, "installedVersion": "1.0.0"} for name in self.plugins]
+
+    async def get_plugin_update(self, name: str) -> dict[str, Any]:
+        return {}
+
+    def add_update_callback(self, callback: Any) -> None:
+        self.changed.append(callback)
 
 
 class Session:
@@ -69,3 +101,41 @@ async def test_a_server_update_the_server_refuses_shows_why_and_does_not_restart
 
     assert restarts == []
     assert entity.in_progress is False
+
+
+# the coordinator's refresh debouncer outlives the test
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_an_uninstalled_plugin_takes_its_update_entity_along(hass: HomeAssistant) -> None:
+    entry = make_entry()
+    entry.add_to_hass(hass)
+    entry.mock_state(hass, ConfigEntryState.SETUP_IN_PROGRESS)
+    client = PluginsClient(["onvif", "reolink"])
+    entry.runtime_data = SimpleNamespace(coordinator=SimpleNamespace(client=client))
+    registry = er.async_get(hass)
+    prefix = plugin_update_prefix(entry.entry_id)
+    # uninstalled while Home Assistant was down
+    registry.async_get_or_create("update", DOMAIN, f"{prefix}aqara", config_entry=entry)
+
+    def plugins() -> set[str]:
+        entities = er.async_entries_for_config_entry(registry, entry.entry_id)
+        return {
+            entity.unique_id.removeprefix(prefix)
+            for entity in entities
+            if entity.unique_id.startswith(prefix)
+        }
+
+    platform = MockEntityPlatform(hass, domain="update", platform_name=DOMAIN)
+    platform.config_entry = entry
+    await async_setup_entry(hass, entry, platform._async_schedule_add_entities_for_entry)
+    await hass.async_block_till_done()
+    reolink = registry.async_get_entity_id("update", DOMAIN, f"{prefix}reolink")
+
+    assert plugins() == {"onvif", "reolink"}
+
+    client.plugins = ["onvif"]
+    client.changed[0]()
+    await hass.async_block_till_done()
+
+    assert plugins() == {"onvif"}
+    assert reolink is not None
+    assert hass.states.get(reolink) is None
