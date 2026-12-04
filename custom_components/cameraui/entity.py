@@ -4,7 +4,7 @@ import re
 from collections.abc import Callable, Sequence
 from enum import IntFlag
 from functools import partial
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import HomeAssistant, callback
@@ -106,7 +106,7 @@ class CameraUiSensorEntity(Entity):
         self._camera_id: str | None = (
             assigned[0] if sensor.get("assignmentLocked") and len(assigned) == 1 else None
         )
-        self._attr_device_info = self._device_info(sensor)
+        self._attr_device_info = DeviceInfo(**self._device_fields(sensor))
 
     @property
     def _sensor(self) -> dict[str, Any] | None:
@@ -171,31 +171,31 @@ class CameraUiSensorEntity(Entity):
             self._sync_device()
         self.async_write_ha_state()
 
-    def _device_info(self, sensor: dict[str, Any]) -> DeviceInfo:
+    def _device_fields(self, sensor: dict[str, Any]) -> dict[str, Any]:
         if self._camera_id:
-            return DeviceInfo(identifiers={(DOMAIN, self._camera_id)}, manufacturer="camera.ui")
+            return {"identifiers": {(DOMAIN, self._camera_id)}, "manufacturer": "camera.ui"}
         if device := sensor.get("device"):
-            return DeviceInfo(
-                identifiers={(DOMAIN, f"device_{device['id']}")},
-                name=device.get("name"),
-                manufacturer=device.get("manufacturer") or "camera.ui",
-                model=device.get("model") or sensor.get("pluginName"),
-                sw_version=device.get("firmware"),
-                serial_number=device.get("serialNumber"),
-                suggested_area=suggested_area(sensor.get("room")),
-            )
-        info = DeviceInfo(
-            identifiers={(DOMAIN, f"sensor_{self._sensor_id}")},
-            name=sensor.get("displayName") or sensor.get("name"),
-            manufacturer="camera.ui",
-            model=sensor.get("pluginName"),
-            suggested_area=suggested_area(sensor.get("room")),
-        )
+            return {
+                "identifiers": {(DOMAIN, f"device_{device['id']}")},
+                "name": device.get("name"),
+                "manufacturer": device.get("manufacturer") or "camera.ui",
+                "model": device.get("model") or sensor.get("pluginName"),
+                "sw_version": device.get("firmware"),
+                "serial_number": device.get("serialNumber"),
+                "suggested_area": suggested_area(sensor.get("room")),
+            }
+        fields = {
+            "identifiers": {(DOMAIN, f"sensor_{self._sensor_id}")},
+            "name": sensor.get("displayName") or sensor.get("name"),
+            "manufacturer": "camera.ui",
+            "model": sensor.get("pluginName"),
+            "suggested_area": suggested_area(sensor.get("room")),
+        }
         # linked below the camera when there is exactly one
         assigned = sensor.get("assignedCameraIds", [])
         if len(assigned) == 1:
-            async_set_via_device(self._manager.hass, info, (DOMAIN, assigned[0]), self._manager.entry_id)
-        return info
+            async_set_via_device(self._manager.hass, fields, (DOMAIN, assigned[0]), self._manager.entry_id)
+        return fields
 
     @callback
     def _sync_device(self) -> None:
@@ -203,12 +203,11 @@ class CameraUiSensorEntity(Entity):
         entry = self.registry_entry
         if not sensor or not entry:
             return
-        info = self._device_info(sensor)
-        device = async_get_device(self.hass, next(iter(info["identifiers"])), self._manager.entry_id)
+        fields = self._device_fields(sensor)
+        device = async_get_device(self.hass, next(iter(fields["identifiers"])), self._manager.entry_id)
         if device is None or device.id != entry.device_id:
-            self._move_to_device(info, entry.device_id)
+            self._move_to_device(fields, entry.device_id)
             return
-        fields = cast("dict[str, Any]", info)
         changes = {
             key: fields[key] for key in DEVICE_FIELDS if key in fields and getattr(device, key) != fields[key]
         }
@@ -216,8 +215,8 @@ class CameraUiSensorEntity(Entity):
             dr.async_get(self.hass).async_update_device(device.id, **changes)
 
     @callback
-    def _move_to_device(self, info: DeviceInfo, previous_device_id: str | None) -> None:
-        device = dr.async_get(self.hass).async_get_or_create(config_entry_id=self._manager.entry_id, **info)
+    def _move_to_device(self, fields: dict[str, Any], previous_device_id: str | None) -> None:
+        device = dr.async_get(self.hass).async_get_or_create(config_entry_id=self._manager.entry_id, **fields)
         er.async_get(self.hass).async_update_entity(self.entity_id, device_id=device.id)
         if previous_device_id:
             async_remove_device_if_empty(self.hass, previous_device_id)

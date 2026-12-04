@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -9,6 +11,8 @@ from .const import DOMAIN
 
 # from Home Assistant 2026.8 on an identifier is unique per config entry only, 2026.3 is still supported
 _PER_ENTRY = hasattr(dr.DeviceRegistry, "async_get_device_by_identifier")
+
+SERVER_DEVICE_NAME = "camera.ui"
 
 
 @callback
@@ -39,12 +43,12 @@ def async_remove_empty_sensor_devices(hass: HomeAssistant, entry_id: str) -> Non
 
 @callback
 def async_set_via_device(
-    hass: HomeAssistant, info: DeviceInfo, parent: tuple[str, str], entry_id: str
+    hass: HomeAssistant, fields: dict[str, Any], parent: tuple[str, str], entry_id: str
 ) -> None:
     if not _PER_ENTRY:
-        info["via_device"] = parent
+        fields["via_device"] = parent
     elif device := async_get_device(hass, parent, entry_id):
-        info["via_device_id"] = device.id
+        fields["via_device_id"] = device.id
 
 
 def server_device(entry_id: str) -> DeviceInfo:
@@ -53,7 +57,7 @@ def server_device(entry_id: str) -> DeviceInfo:
     # cascades into all entity names
     return DeviceInfo(
         identifiers={(DOMAIN, f"server_{entry_id}")},
-        name="camera.ui",
+        name=SERVER_DEVICE_NAME,
         manufacturer="camera.ui",
         model="Server",
     )
