@@ -35,12 +35,14 @@ class Response:
 
 
 class PluginsClient:
-    def __init__(self, plugins: list[str]) -> None:
+    def __init__(self, plugins: list[str], installed: str = "2.6.0") -> None:
         self.plugins = plugins
+        self.installed = installed
         self.changed: list[Any] = []
+        self.connection: list[Any] = []
 
     async def get_info(self) -> dict[str, Any]:
-        return {"installedVersion": "2.6.0"}
+        return {"installedVersion": self.installed}
 
     async def get_server_versions(self) -> dict[str, Any]:
         return {"dist-tags": {"latest": "2.6.0"}}
@@ -53,6 +55,9 @@ class PluginsClient:
 
     def add_update_callback(self, callback: Any) -> None:
         self.changed.append(callback)
+
+    def on_connection(self, callback: Any) -> None:
+        self.connection.append(callback)
 
 
 class Session:
@@ -139,3 +144,33 @@ async def test_an_uninstalled_plugin_takes_its_update_entity_along(hass: HomeAss
     assert plugins() == {"onvif"}
     assert reolink is not None
     assert hass.states.get(reolink) is None
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_a_server_updated_elsewhere_drops_its_update_on_reconnect(hass: HomeAssistant) -> None:
+    entry = make_entry()
+    entry.add_to_hass(hass)
+    entry.mock_state(hass, ConfigEntryState.SETUP_IN_PROGRESS)
+    client = PluginsClient(["onvif"], installed="2.5.0")
+    entry.runtime_data = SimpleNamespace(coordinator=SimpleNamespace(client=client))
+    registry = er.async_get(hass)
+
+    platform = MockEntityPlatform(hass, domain="update", platform_name=DOMAIN)
+    platform.config_entry = entry
+    await async_setup_entry(hass, entry, platform._async_schedule_add_entities_for_entry)
+    await hass.async_block_till_done()
+    server = registry.async_get_entity_id("update", DOMAIN, f"{entry.entry_id}_server_update")
+    onvif = registry.async_get_entity_id("update", DOMAIN, f"{plugin_update_prefix(entry.entry_id)}onvif")
+    assert server is not None
+    assert hass.states.get(server).state == "on"  # type: ignore[union-attr]
+
+    # restarted on 2.6.0 from the camera.ui interface, plugins not loaded yet
+    client.installed = "2.6.0"
+    client.plugins = []
+    for callback in client.connection:
+        callback(True)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(server).state == "off"  # type: ignore[union-attr]
+    assert onvif is not None
+    assert registry.async_get(onvif) is not None

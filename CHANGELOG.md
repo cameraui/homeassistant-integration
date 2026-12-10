@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2
+
+- **The camera.ui update goes away once camera.ui runs the new version.** After an update from the camera.ui interface, Home Assistant kept offering the same version for a while, and installing it again showed a failed update in camera.ui.
+
 ## 0.6.1
 
 **Needs camera.ui 2.6.1.** With an older camera.ui the integration keeps working as before.

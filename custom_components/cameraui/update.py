@@ -77,7 +77,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: Any, async_add_entities:
     def _server_changed() -> None:
         hass.async_create_task(coordinator.async_request_refresh())
 
+    async def _refresh_installed_version() -> None:
+        try:
+            info = await client.get_info()
+        except CameraUiApiError:
+            return
+        installed = info.get("installedVersion") or info.get("version")
+        server = coordinator.data["server"]
+        if installed and installed != server["installed"]:
+            coordinator.async_set_updated_data(
+                {**coordinator.data, "server": {**server, "installed": installed}}
+            )
+
+    @callback
+    def _connection_changed(connected: bool) -> None:
+        # a restarted server sends no update event and lists no plugins until they are loaded
+        if connected:
+            hass.async_create_task(_refresh_installed_version())
+
     client.add_update_callback(_server_changed)
+    client.on_connection(_connection_changed)
 
     device = server_device(entry.entry_id)
     allow_install = entry.options.get(CONF_ALLOW_UPDATES, True)
