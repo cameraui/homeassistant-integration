@@ -1,6 +1,6 @@
 # camera.ui for Home Assistant
 
-Home Assistant integration for [camera.ui](https://github.com/cameraui/camera.ui): cameras, sensors and detection events as entities, the full camera.ui interface in the sidebar, and dashboard cards with the camera.ui player and event dialog.
+Home Assistant integration for [camera.ui](https://cameraui.com): cameras, sensors and detection events as entities, the full camera.ui interface in the sidebar, and dashboard cards with the camera.ui player and event dialog. Full guide: [docs.cameraui.com/home-assistant/integration](https://docs.cameraui.com/home-assistant/integration)
 
 ## Installation
 
@@ -150,4 +150,4 @@ action:
 
 ---
 
-_Part of camera.ui, the local-first camera and NVR platform._
+_Part of [camera.ui](https://cameraui.com), the local-first camera and NVR platform._
