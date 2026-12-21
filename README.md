@@ -63,6 +63,16 @@ entities:               # optional, default: all camera.ui cameras
 
 The recent-events strip from the camera.ui home view. A click opens the camera.ui dialog at that event, with the timeline.
 
+**Sensor** (`custom:cameraui-sensor-card`)
+
+```yaml
+type: custom:cameraui-sensor-card
+sensor: 3f2b8c1e-7a4d-4e2f-9b6a-1c5d8e0f2a7b # the editor lists the sensors by name and room
+size: auto              # auto (follows the card size), mini, small, medium, widget or large
+```
+
+A camera.ui sensor card from the home view, with its controls. With `auto` the design follows the size you give the card in the sections view, from an icon over a row and a tile up to the full view.
+
 Cards and panel are limited to Home Assistant administrators by default. Open Settings → Devices & services → camera.ui → Configure to allow all Home Assistant users. Administrators use the integration's API token. For everyone else you can store a viewer token there (create an account with the user role in camera.ui and an API token for it); without one, the cards fall back to the integration token and its rights, and the panel stays with administrators.
 
 Several camera.ui servers can live on one dashboard, each card follows the server of its entity.
