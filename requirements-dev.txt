@@ -1,4 +1,6 @@
 homeassistant==2026.8.3
+# homeassistant leaves it open, 10.x breaks its test fixtures
+habluetooth==6.26.5
 python-socketio==5.16.4
 camera-ui-rpc==1.1.1
 mypy==2.3.1
