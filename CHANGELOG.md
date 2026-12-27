@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.3
+
+- **Corrected German texts.** The setup, the options and the PTZ service had spelling mistakes and two different articles for the token.
+
 ## 0.6.2
 
 - **The camera.ui update goes away once camera.ui runs the new version.** After an update from the camera.ui interface, Home Assistant kept offering the same version for a while, and installing it again showed a failed update in camera.ui.
