@@ -27,7 +27,7 @@
       },
       "reconfigure": {
         "title": "camera.ui neu konfigurieren",
-        "description": "Aktualisiere die Verbindungsdaten für diesen camera.ui Server.",
+        "description": "Aktualisiere die Verbindungsdaten für diesen camera.ui-Server.",
         "data": {
           "host": "Host",
           "port": "Port",
@@ -40,10 +40,10 @@
       "invalid_auth": "Der API-Token wurde abgelehnt."
     },
     "abort": {
-      "already_configured": "Dieser camera.ui Server ist bereits eingerichtet.",
+      "already_configured": "Dieser camera.ui-Server ist bereits eingerichtet.",
       "reauth_successful": "Neuauthentifizierung erfolgreich.",
       "reconfigure_successful": "Neukonfiguration erfolgreich.",
-      "wrong_account": "Der Token gehört zu einem anderen camera.ui Server."
+      "wrong_account": "Der Token gehört zu einem anderen camera.ui-Server."
     }
   },
   "entity": {
@@ -123,7 +123,7 @@
         },
         "preset": {
           "name": "Preset",
-          "description": "Preset-Name, fuer die preset-Aktion."
+          "description": "Preset-Name, für die preset-Aktion."
         }
       }
     }
@@ -132,7 +132,7 @@
     "step": {
       "init": {
         "title": "camera.ui-Optionen",
-        "description": "Wer die camera.ui-Dashboard-Karten und das Panel in der Seitenleiste nutzen darf. Administratoren nutzen das API-Token der Integration, alle anderen das Viewer-Token unten. Die Clip-Qualität gilt für Aufnahmen aus dem Medienbrowser.",
+        "description": "Wer die camera.ui-Dashboard-Karten und das Panel in der Seitenleiste nutzen darf. Administratoren nutzen den API-Token der Integration, alle anderen den Viewer-Token unten. Die Clip-Qualität gilt für Aufnahmen aus dem Medienbrowser.",
         "data": {
           "card_access": "Karten und Panel",
           "viewer_token": "Viewer-Token (optional)",
@@ -140,13 +140,13 @@
           "allow_updates": "Updates aus Home Assistant erlauben"
         },
         "data_description": {
-          "viewer_token": "Token eines camera.ui-Benutzers für alle, die keine Administratoren sind. Ohne Token nutzen die Karten das Token der Integration, und nur Administratoren sehen das Panel.",
+          "viewer_token": "Token eines camera.ui-Benutzers für alle, die keine Administratoren sind. Ohne Token nutzen die Karten den Token der Integration, und nur Administratoren sehen das Panel.",
           "allow_updates": "Installiert Server- und Plugin-Updates von camera.ui über die Update-Entities. Aus lässt sie sichtbar, aber ohne Installieren-Knopf."
         }
       }
     },
     "error": {
-      "invalid_auth": "Das Viewer-Token wurde abgelehnt.",
+      "invalid_auth": "Der Viewer-Token wurde abgelehnt.",
       "cannot_connect": "Verbindung zum Server nicht möglich."
     }
   },

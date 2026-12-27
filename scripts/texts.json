@@ -1,0 +1,173 @@
+{
+  "config": {
+    "flow_title": "home_assistant.setup.flow_title",
+    "step": {
+      "user": {
+        "title": "home_assistant.setup.title",
+        "description": "home_assistant.setup.description",
+        "data": {
+          "host": "home_assistant.setup.host",
+          "port": "home_assistant.setup.port",
+          "token": "home_assistant.setup.token"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "home_assistant.setup.title",
+        "description": "home_assistant.setup.found",
+        "data": {
+          "token": "home_assistant.setup.token"
+        }
+      },
+      "reauth_confirm": {
+        "title": "home_assistant.setup.reauth_title",
+        "description": "home_assistant.setup.reauth_description",
+        "data": {
+          "token": "home_assistant.setup.token"
+        }
+      },
+      "reconfigure": {
+        "title": "home_assistant.setup.reconfigure_title",
+        "description": "home_assistant.setup.reconfigure_description",
+        "data": {
+          "host": "home_assistant.setup.host",
+          "port": "home_assistant.setup.port",
+          "token": "home_assistant.setup.token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "home_assistant.setup.cannot_connect",
+      "invalid_auth": "home_assistant.setup.token_rejected"
+    },
+    "abort": {
+      "already_configured": "home_assistant.setup.already_configured",
+      "reauth_successful": "home_assistant.setup.reauth_done",
+      "reconfigure_successful": "home_assistant.setup.reconfigure_done",
+      "wrong_account": "home_assistant.setup.wrong_server"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "motion": {
+        "name": "events.kind.motion"
+      },
+      "object_person": {
+        "name": "events.kind.person"
+      },
+      "object_vehicle": {
+        "name": "events.kind.vehicle"
+      },
+      "object_animal": {
+        "name": "events.kind.animal"
+      }
+    },
+    "sensor": {
+      "face": {
+        "name": "events.kind.face"
+      },
+      "license_plate": {
+        "name": "events.kind.license_plate"
+      },
+      "classification": {
+        "name": "home_assistant.entity.classification"
+      },
+      "assistant_cost": {
+        "name": "home_assistant.entity.assistant_cost"
+      },
+      "assistant_tokens": {
+        "name": "home_assistant.entity.assistant_tokens"
+      },
+      "level": {
+        "state": {
+          "excellent": "sensor_states.airQuality.excellent",
+          "good": "sensor_states.airQuality.good",
+          "fair": "sensor_states.airQuality.fair",
+          "inferior": "sensor_states.airQuality.inferior",
+          "poor": "sensor_states.airQuality.poor"
+        }
+      }
+    },
+    "switch": {
+      "privacy": {
+        "name": "quick_actions.privacy.label"
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "detection_started": "home_assistant.trigger.detection_started",
+      "detection_ended": "home_assistant.trigger.detection_ended",
+      "detection_recognized": "home_assistant.trigger.detection_recognized"
+    }
+  },
+  "services": {
+    "ptz": {
+      "name": "home_assistant.ptz.name",
+      "description": "home_assistant.ptz.description",
+      "fields": {
+        "action": {
+          "name": "home_assistant.ptz.action",
+          "description": "home_assistant.ptz.action_description"
+        },
+        "pan": {
+          "name": "home_assistant.ptz.pan",
+          "description": "home_assistant.ptz.pan_description"
+        },
+        "tilt": {
+          "name": "home_assistant.ptz.tilt",
+          "description": "home_assistant.ptz.tilt_description"
+        },
+        "zoom": {
+          "name": "home_assistant.ptz.zoom",
+          "description": "home_assistant.ptz.zoom_description"
+        },
+        "preset": {
+          "name": "home_assistant.ptz.preset",
+          "description": "home_assistant.ptz.preset_description"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "home_assistant.options.title",
+        "description": "home_assistant.options.description",
+        "data": {
+          "card_access": "home_assistant.options.card_access",
+          "viewer_token": "home_assistant.options.viewer_token",
+          "clip_quality": "home_assistant.options.clip_quality",
+          "allow_updates": "home_assistant.options.allow_updates"
+        },
+        "data_description": {
+          "viewer_token": "home_assistant.options.viewer_token_description",
+          "allow_updates": "home_assistant.options.allow_updates_description"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "home_assistant.options.viewer_token_rejected",
+      "cannot_connect": "home_assistant.setup.cannot_connect"
+    }
+  },
+  "selector": {
+    "card_access": {
+      "options": {
+        "admins": "home_assistant.options.access_admins",
+        "all_users": "home_assistant.options.access_all"
+      }
+    },
+    "clip_quality": {
+      "options": {
+        "low": "home_assistant.options.clip_low",
+        "high": "home_assistant.options.clip_high"
+      }
+    }
+  },
+  "issues": {
+    "server_outdated": {
+      "title": "home_assistant.issue.outdated_title",
+      "description": "home_assistant.issue.outdated_description"
+    }
+  }
+}
