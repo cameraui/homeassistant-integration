@@ -18,5 +18,5 @@ jobs:
           DISCORD_WEBHOOKS: ${{ secrets.DISCORD_WEBHOOKS }}
           REPO_IS_PUBLIC: "true"
         run: |
-          node .github/scripts/discord-release.mjs homeassistant,updates "Home Assistant integration" "${GITHUB_REF_NAME#v}" \
+          node .github/scripts/discord-release.mjs ha-app,updates "Home Assistant integration" "${GITHUB_REF_NAME#v}" \
             "https://github.com/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME" CHANGELOG.md
